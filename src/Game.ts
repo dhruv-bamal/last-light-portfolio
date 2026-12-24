@@ -56,6 +56,9 @@ const sights = [
 const GATES = [47, 225, 338, 508, 598, 694, 742]
 /** Gives the page a turn. A page in the background draws no frames, but goes on loading. */
 const turn = () => new Promise<void>((next) => { const id = setTimeout(next, 80); requestAnimationFrame(() => { clearTimeout(id); setTimeout(next) }) })
+/** The same without waiting for the next frame: input and drawing go first, and then the work goes on at once. */
+const channel = new MessageChannel()
+const breath = () => new Promise<void>((next) => { channel.port1.onmessage = () => next(); channel.port2.postMessage(null) })
 /** Runs the world: time, input, the robot, the camera, and what the page around it should show. */
 export class Game {
   readonly stage: Stage
@@ -121,7 +124,7 @@ export class Game {
   /** Everything the first chapter needs. It is done in short pieces, so the page stays alive meanwhile. */
   async prepare() {
     const work = this.opening()
-    while (!this.stopped && !advance(work, 28)) await turn()
+    for (let state = advance(work, 10); !this.stopped && state !== 'done'; state = advance(work, 10)) await (state === 'wait' ? turn() : breath())
     if (!this.stopped) this.later = this.onward()
   }
   private *opening(): Steps {
@@ -310,7 +313,7 @@ export class Game {
     if (this.later) {
       // While the picture is still black there is time to spare. And nothing may be missing where the robot is about to be.
       const gate = GATES[this.chapters.length - 1] ?? Infinity
-      if (advance(this.later, this.controller.s > gate - 14 ? 200 : dark ? 12 : 4)) this.later = null
+      if (advance(this.later, this.controller.s > gate - 14 ? 200 : dark ? 12 : 4) === 'done') this.later = null
     }
     this.update(dt)
     if (!dark) this.stage.render(this.time, dt, this.body)

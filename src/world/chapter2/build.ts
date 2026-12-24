@@ -108,10 +108,11 @@ export function* buildCampus(materials: Materials, path: Path): Steps<THREE.Grou
   yield
   // ───────────────────────── The ground, all the way ─────────────────────────
   // It begins at the laboratory's own walls, so that its windows look out on it too, and ends below the city.
-  const lawn = (s0: number, s1: number, edge: number) => { for (let a = s0; a < s1 - 0.01;) { const b = Math.min(s1, (Math.floor(a / 24 + 1e-6) + 1) * 24); batch.add('turf', turf(path, a, b, [-70, -60, -53, -47, -42, -38, -34, -30, -27, -24, -21, -18.6, -16.4, -14.2, -12, -10.4, -8.8, -7.2, -5.8, -5].filter((d) => d < edge - 0.5).concat(edge)), null, { s: a + 0.01 }); a = b } }
+  const lawn = function* (s0: number, s1: number, edge: number): Steps { for (let a = s0; a < s1 - 0.01;) { const b = Math.min(s1, (Math.floor(a / 24 + 1e-6) + 1) * 24); batch.add('turf', turf(path, a, b, [-70, -60, -53, -47, -42, -38, -34, -30, -27, -24, -21, -18.6, -16.4, -14.2, -12, -10.4, -8.8, -7.2, -5.8, -5].filter((d) => d < edge - 0.5).concat(edge)), null, { s: a + 0.01 }); a = b; yield } }
   const front: P2[] = [[3.4, 0.03], [6, 0.04], [12, -0.12], [FRONT, -0.4]]
-  lawn(77, 86.2, -17.6); lawn(86.2, 99.3, -4.8); lawn(99.3, 147, -3.4); lawn(147, 161, -9.2); lawn(161, 186.6, -18); lawn(186.6, 240, -3.4)
+  for (const [a, b, edge] of [[77, 86.2, -17.6], [86.2, 99.3, -4.8], [99.3, 147, -3.4], [147, 161, -9.2], [161, 186.6, -18], [186.6, 240, -3.4]] as const) yield* lawn(a, b, edge)
   batch.add('turf', plain(path), null, { s: 130, layer: 'far' })
+  yield
   run('concrete', bar(-4.95, -4.3, -1.2, PORCH - 0.1), 86.1, 99.8, { tint: 0xb7b19f }) // the laboratory's foot, and the wall that holds the lawn back from its shaft
   put('concrete', box(0.5, 9, 13.2), 86.2, -1.4, -11.2, { tint: 0xa3aaa8 }); run('concrete', bar(-18.0, -17.3, -14, 3.1), 84.4, 86.45, { tint: 0xa3aaa8 })
   yield

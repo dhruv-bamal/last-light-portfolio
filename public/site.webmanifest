@@ -1,0 +1,1 @@
+{ "name": "Last Light, by Dhruv Bamal", "short_name": "Last Light", "start_url": "/", "display": "standalone", "background_color": "#05080a", "theme_color": "#05080a", "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }, { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }] }

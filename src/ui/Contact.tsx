@@ -6,6 +6,8 @@ import { profile } from '../content/portfolio'
 
 /** What has been written so far. It outlives the form, so opening the menu loses nothing; it is never stored. */
 let draft: Message = EMPTY
+/** When the writing began. It belongs to the draft: closing the menu in between must not make someone look like a script. */
+let began = 0
 const fields: Field[] = ['name', 'email', 'message']
 const mail = <a href={profile.email.href}>{profile.email.label}</a>
 const said: Record<Outcome, React.ReactNode> = {
@@ -13,15 +15,15 @@ const said: Record<Outcome, React.ReactNode> = {
   unconnected: <>Nothing was sent: this form is not connected yet. Your message is still here. Please write to {mail}.</>,
   busy: <>Too many messages in a short time, so this one was not sent. Wait a few minutes, or write to {mail}.</>,
   refused: <>This message was not accepted, so it was not sent. Check what you wrote, or write to {mail}.</>,
-  failed: <>Your message could not be sent. It is still here: try again, or write to {mail}.</>,
+  failed: <>I could not confirm that your message was sent. It is still here: try again (it will not arrive twice), or write to {mail}.</>,
 }
 
 /** Three things are asked for, because three are needed to answer. */
 export function ContactForm() {
-  const id = useId(), form = useRef<HTMLFormElement>(null), trap = useRef<HTMLInputElement>(null), began = useRef(0)
+  const id = useId(), form = useRef<HTMLFormElement>(null), trap = useRef<HTMLInputElement>(null)
   const [m, setM] = useState(draft), [wrong, setWrong] = useState<Partial<Record<Field, string>>>({}), [state, setState] = useState<'writing' | 'sending' | Outcome>('writing')
   const write = (field: Field) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    began.current ||= Date.now()
+    began ||= Date.now()
     const next = draft = { ...m, [field]: e.target.value }
     setM(next)
     if (state !== 'writing') setState('writing')
@@ -35,8 +37,8 @@ export function ContactForm() {
     setWrong(found)
     if (first) { setState('writing'); (form.current!.elements.namedItem(first) as HTMLElement).focus(); return }
     setState('sending')
-    const outcome = await send(ready, { trap: trap.current!.value, took: began.current ? Date.now() - began.current : 0 }).catch((): Outcome => 'failed')
-    if (outcome === 'sent') { draft = EMPTY; setM(EMPTY); began.current = 0 }
+    const outcome = await send(ready, { trap: trap.current!.value, took: began ? Date.now() - began : 0 }).catch((): Outcome => 'failed')
+    if (outcome === 'sent') { draft = EMPTY; setM(EMPTY); began = 0 }
     setState(outcome)
   }
   const shared = (field: Field) => ({ id: `${id}-${field}`, name: field, value: m[field], onChange: write(field), required: true, maxLength: LIMITS[field], 'aria-invalid': wrong[field] ? true : undefined, 'aria-describedby': wrong[field] ? `${id}-${field}-wrong` : undefined })

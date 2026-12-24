@@ -61,15 +61,29 @@ It copies the content, says where each thing now stands in the 3D world and whic
 ## Settings
 
 - `VITE_TERMINAL_URL`: the https address of Constellation. Without it, a production build shows no "Return to terminal" button rather than a dead one.
+- `RESEND_API_KEY`, `CONTACT_TO`, `CONTACT_FROM`: see [Contact form](#contact-form). They are secrets of the server: never give them a name that starts with `VITE_`, or they end up in the page.
 - `VERCEL_PROJECT_PRODUCTION_URL`: set by Vercel; used for the canonical and sharing addresses.
 - `?quality=light|balanced|high|cinema` on the page forces a graphics level. Otherwise it starts from the device and steps down if frames are slow.
 
 ## Contact form
 
-- It appears on the last screen, in the quick menu and on the plain page. It asks for a name, an email address and a message, because those are needed to answer, and nothing else. What has been typed stays in memory while the page is open; it is never stored.
-- `src/contact/message.ts` cleans and checks a message. It uses nothing of the page, so a server must use the same file: checks in a browser can be skipped by anyone.
-- `src/contact/send.ts` is the only place that sends. `sent` may only be returned after the delivery service has confirmed it. Until a service is chosen it returns `unconnected`, and nothing leaves the page.
-- `site` is a field that people never see. `took` is how long the writing lasted. Both are handed to `send` so that a server can refuse scripts.
+The form posts to `/api/contact`, a Vercel Function that checks the message again and hands it to [Resend](https://resend.com), which delivers it as a plain-text email. "Your message is on its way" only appears once Resend has confirmed that it took the message.
+
+To connect it, set these in Vercel (Settings, Environment Variables, Production) and redeploy:
+
+- `RESEND_API_KEY`: a key with sending access only. Mark it as sensitive. Until it is set, the form says that nothing was sent.
+- `CONTACT_TO`: where messages arrive. Without it, the public email address of the content is used. As long as no domain is verified at Resend, this has to be the address of the Resend account.
+- `CONTACT_FROM`: optional, for a domain that is verified at Resend.
+
+Against abuse:
+
+- Everything is checked on the server with the same rules as in the page (`src/contact/message.ts`). The recipient, the sender and the subject line cannot be chosen by a visitor, and there is no HTML version.
+- Requests from other sites, filled hidden fields and messages written in under 1.5 seconds are refused.
+- Five messages in ten minutes for each visitor, thirty an hour in total. This is counted in the memory of each running instance, so also add the firewall rule that counts across all of them: Firewall, Configure, New Rule, if Request Path equals `/api/contact`, then Rate Limit, 10 requests in 600 seconds by IP.
+- A message that is tried again carries the same number, so Resend delivers it once.
+- Nothing is stored here. Logs contain only Resend's status, never the message, an address or the key.
+
+`src/contact/send.ts` is the page's side, `api/contact.ts` and `server/` the other. `npm run dev` has no function, so the form says there that it is not connected; `tests/deliver.test.ts` covers the function with a stand-in for Resend.
 
 ## Assets
 

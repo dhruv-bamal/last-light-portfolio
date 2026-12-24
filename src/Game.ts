@@ -129,6 +129,9 @@ export class Game {
   }
   private *opening(): Steps {
     const { stage, path } = this, cue = this.cue
+    yield
+    stage.reflect()
+    yield
     const painted = stage.forge.work(true)
     yield* painted
     yield* this.sound.prepare()
@@ -172,6 +175,8 @@ export class Game {
   /** Whether the whole journey is ready. */
   get complete() { return this.later === null && this.chapters.length > 1 }
   start() {
+    // The menu may have been opened or closed while all this was loading.
+    this.sound.reading(getView().menu)
     setView({ phase: 'boot', boot: 0 })
     this.last = performance.now()
     this.frame = requestAnimationFrame(this.loop)
@@ -201,7 +206,7 @@ export class Game {
   private keydown = (e: KeyboardEvent) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return
     const v = getView(), control = Game.keys[e.code]
-    if (v.phase === 'boot' && (e.code === 'Enter' || e.code === 'Escape')) { e.preventDefault(); this.skipBoot(); return }
+    if (v.phase === 'boot' && !v.menu && (e.code === 'Enter' || e.code === 'Escape')) { e.preventDefault(); this.skipBoot(); return }
     if (v.phase === 'leaving' && !v.menu && (e.code === 'Enter' || e.code === 'Escape')) { e.preventDefault(); this.skipFlight(); return }
     // While something is being read, keys belong to the page. A focused button keeps its own Space and Enter.
     if (v.menu || v.phase === 'reading' || v.phase === 'leaving' || v.phase === 'ended' || v.phase === 'failed') return

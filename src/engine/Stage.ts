@@ -49,7 +49,7 @@ export class Stage {
   readonly core = new THREE.PointLight(0xff9040, 0, 11, 1.7)
   readonly lamps: Lamp[] = []
   private pool: { light: THREE.PointLight; lamp: Lamp | null; level: number }[] = []
-  private environment: THREE.WebGLRenderTarget
+  private environment: THREE.WebGLRenderTarget | null = null
   /** Sees only what is being rehearsed. */
   private understudy = new THREE.PerspectiveCamera()
   /** Height of the floor that mirrors the scene, and what must not appear in it. */
@@ -75,8 +75,6 @@ export class Stage {
     world.uGrain.value = this.forge.grain.texture
     this.materials = new Materials(this.forge)
     this.pipeline = new Pipeline(this.renderer, q)
-    this.environment = this.makeEnvironment()
-    this.scene.environment = this.environment.texture
     this.scene.matrixWorldAutoUpdate = false
     this.key.castShadow = true
     this.key.shadow.mapSize.set(q.shadow, q.shadow)
@@ -94,7 +92,7 @@ export class Stage {
     this.resize()
   }
   /** Something for metal to reflect: a dim room with a few long lamps. */
-  private makeEnvironment() {
+  reflect() {
     const room = new THREE.Scene()
     room.add(new THREE.Mesh(new THREE.SphereGeometry(20, 48, 24), new THREE.ShaderMaterial({
       side: THREE.BackSide, vertexShader: 'varying vec3 p; void main() { p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
@@ -107,7 +105,8 @@ export class Stage {
     })))
     const make = new THREE.PMREMGenerator(this.renderer), target = make.fromScene(room, 0.015)
     make.dispose()
-    return target
+    this.environment = target
+    this.scene.environment = target.texture
   }
   /** Starts to compile what a part of the world needs, away from the page. */
   compile(part: THREE.Object3D) { return this.renderer.compileAsync(part, this.camera, this.scene) }
@@ -235,7 +234,7 @@ export class Stage {
     this.pipeline.dispose()
     this.forge.dispose()
     this.materials.dispose()
-    this.environment.dispose()
+    this.environment?.dispose()
     this.scene.traverse((o) => { if (o instanceof THREE.Mesh || o instanceof THREE.Points) o.geometry.dispose() })
     this.renderer.dispose()
   }

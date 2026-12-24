@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { terminalUrl } from '../config'
 import type { Game } from '../Game'
-import { type Hint, useView } from '../state/store'
+import { type Hint, setView, useView } from '../state/store'
 import { ArrowIcon, LampIcon, MenuIcon, RiseIcon, SoundIcon, TerminalIcon } from './icons'
 
 const spoken: Record<NonNullable<Hint>, [keys: string[], words: string]> = {
@@ -19,7 +19,8 @@ function Hold({ label, name, on, className, children }: { label: string; name: s
   )
 }
 
-export function Hud({ game, onMute }: { game: Game; onMute: () => void }) {
+/** The corners are there from the first moment: nobody has to wait for the world to read the résumé. */
+export function Hud({ game, onMute }: { game: Game | null; onMute: () => void }) {
   const v = useView(), playing = v.phase === 'play' && !v.menu, bar = useRef<HTMLDivElement>(null)
   // Keep the last hint in place while it fades out.
   const [shown, setShown] = useState<Hint>(null)
@@ -33,7 +34,7 @@ export function Hud({ game, onMute }: { game: Game; onMute: () => void }) {
       </div>
       <div className="corner right">
         <button type="button" className="icon" onClick={onMute} aria-pressed={v.muted} aria-label="Mute sound" data-tip={v.muted ? 'Sound off' : 'Sound on'}><SoundIcon off={v.muted} /></button>
-        <button type="button" className="icon named" onClick={() => game.setMenu(true)} aria-label="Menu: projects, résumé, contact and everything else" aria-haspopup="dialog"><MenuIcon />Menu</button>
+        <button type="button" className="icon named" onClick={() => (game ? game.setMenu(true) : setView({ menu: true }))} aria-label="Menu: projects, résumé, contact and everything else" aria-haspopup="dialog"><MenuIcon />Menu</button>
       </div>
       <div className="energy" data-on={(playing && v.energy !== null) || undefined} data-low={(v.energy ?? 1) < 0.25 || undefined} aria-hidden="true"><div ref={bar} /></div>
       {!v.touch && <p className="hint" data-on={(playing && v.hint !== null) || undefined} aria-hidden="true">{hint && <>{hint[0].map((k) => (k === 'Hold' ? <span key={k}>{k}</span> : <kbd key={k}>{k}</kbd>))}<span>{hint[1]}</span></>}</p>}
@@ -43,12 +44,12 @@ export function Hud({ game, onMute }: { game: Game; onMute: () => void }) {
       {v.touch && (
         <div className="touch" data-on={playing || undefined}>
           <div className="pads">
-            <Hold label="Move left" name="left" className="" on={(d, s) => game.press('left', d, s)}><ArrowIcon back /></Hold>
-            <Hold label="Move right" name="right" className={v.hint === 'move' ? 'glow' : ''} on={(d, s) => game.press('right', d, s)}><ArrowIcon /></Hold>
+            <Hold label="Move left" name="left" className="" on={(d, s) => game?.press('left', d, s)}><ArrowIcon back /></Hold>
+            <Hold label="Move right" name="right" className={v.hint === 'move' ? 'glow' : ''} on={(d, s) => game?.press('right', d, s)}><ArrowIcon /></Hold>
           </div>
           <div className="pads">
-            {(v.hint === 'interact' || v.hint === 'look' || v.hint === 'read' || v.hint === 'board') && <button type="button" className="pad glow wide" onClick={() => game.interact()}><LampIcon /><span>{spoken[v.hint][1]}</span></button>}
-            <Hold label="Jump, hold to fly" name="jump" className={`big ${v.hint === 'jump' || v.hint === 'fly' ? 'glow' : ''}`} on={(d, s) => game.press('jump', d, s)}><RiseIcon />{(v.hint === 'jump' || v.hint === 'fly') && <span>{v.hint === 'fly' ? 'Hold to fly' : 'Jump'}</span>}</Hold>
+            {(v.hint === 'interact' || v.hint === 'look' || v.hint === 'read' || v.hint === 'board') && <button type="button" className="pad glow wide" onClick={() => game?.interact()}><LampIcon /><span>{spoken[v.hint][1]}</span></button>}
+            <Hold label="Jump, hold to fly" name="jump" className={`big ${v.hint === 'jump' || v.hint === 'fly' ? 'glow' : ''}`} on={(d, s) => game?.press('jump', d, s)}><RiseIcon />{(v.hint === 'jump' || v.hint === 'fly') && <span>{v.hint === 'fly' ? 'Hold to fly' : 'Jump'}</span>}</Hold>
           </div>
         </div>
       )}

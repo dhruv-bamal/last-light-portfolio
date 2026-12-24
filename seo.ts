@@ -9,13 +9,14 @@ const title = `${profile.name} | Last Light, an interactive portfolio`
 const description = `Explore ${profile.name}’s projects and skills in an interactive 3D world. ${profile.target}`
 const imageAlt = 'A small robot with a glowing lantern for a body, facing a huge dormant machine in an abandoned hall'
 
-function structuredData(siteUrl: string | null) {
-  const id = (name: string) => `${siteUrl ?? ''}/#${name}`
+/** `terminal` is the address of Constellation. Both sites are about one person, so the person described there is the one described here. */
+function structuredData(siteUrl: string | null, terminal: string | null) {
+  const id = (name: string) => `${(name === 'person' && terminal) || (siteUrl ?? '')}/#${name}`
   const school = entities.find((e) => e.kind === 'education')
   const person = {
     '@type': 'Person', '@id': id('person'), name: profile.name, description: profile.headline,
-    ...(siteUrl && { url: `${siteUrl}/`, image: `${siteUrl}/og.jpg` }),
-    sameAs: profile.links.map((l) => l.href),
+    ...((terminal ?? siteUrl) && { url: `${terminal ?? siteUrl}/` }), ...(siteUrl && { image: `${siteUrl}/og.jpg` }),
+    sameAs: [...profile.links.map((l) => l.href), ...(terminal && siteUrl ? [siteUrl] : [])],
     ...(school && { affiliation: { '@type': 'CollegeOrUniversity', name: school.title.split(',')[0], alternateName: school.label } }),
     knowsAbout: entities.filter((e) => e.kind === 'skill').map((e) => e.title),
   }
@@ -26,14 +27,14 @@ function structuredData(siteUrl: string | null) {
   return {
     '@context': 'https://schema.org',
     '@graph': [
-      { '@type': 'ProfilePage', '@id': id('page'), name: title, description, inLanguage: 'en', ...(siteUrl && { url: `${siteUrl}/` }), mainEntity: { '@id': id('person') } },
+      { '@type': 'ProfilePage', '@id': id('page'), name: title, description, inLanguage: 'en', ...(siteUrl && { url: `${siteUrl}/` }), ...(terminal && { relatedLink: `${terminal}/` }), mainEntity: { '@id': id('person') } },
       person, ...projects,
     ],
   }
 }
 
 /** `siteUrl` is unknown in local builds; tags that need an absolute address are left out there. */
-export function seoHead(siteUrl: string | null) {
+export function seoHead(siteUrl: string | null, terminal: string | null = null) {
   const property = (name: string, content: string) => `<meta property="${name}" content="${esc(content)}" />`
   const meta = (name: string, content: string) => `<meta name="${name}" content="${esc(content)}" />`
   return [
@@ -48,12 +49,12 @@ export function seoHead(siteUrl: string | null) {
       `<link rel="canonical" href="${siteUrl}/" />`, property('og:url', `${siteUrl}/`),
       property('og:image', `${siteUrl}/og.jpg`), property('og:image:type', 'image/jpeg'), property('og:image:width', '1200'), property('og:image:height', '630'), property('og:image:alt', imageAlt),
     ] : []),
-    `<script type="application/ld+json">${JSON.stringify(structuredData(siteUrl)).replace(/</g, '\\u003c')}</script>`,
+    `<script type="application/ld+json">${JSON.stringify(structuredData(siteUrl, terminal)).replace(/</g, '\\u003c')}</script>`,
   ].join('\n    ')
 }
 
 /** The same content as plain HTML, shown only when JavaScript is unavailable. */
-export function seoBody() {
+export function seoBody(terminal: string | null = null) {
   const sections: [string, EntityKind][] = [
     ['Projects', 'project'], [workTitle(entities.filter((e) => e.kind === 'experience')), 'experience'],
     ['Hackathons', 'achievement'], ['Open source contributions', 'opensource'], ['Education', 'education'], ['Profiles', 'profile'],
@@ -69,7 +70,7 @@ export function seoBody() {
     entities.filter((e) => e.kind === kind).map((e) => (e.entries ? e.entries.map((x) => item(x)).join('') : item(e, story(e.id)))).join('')
   const skills = entities.filter((e) => e.kind === 'skill').map((e) => esc(e.title)).join(', ')
   return `<div id="static"><h1>${esc(profile.name)}</h1><p>${esc(profile.headline)}</p><p>${esc(profile.location)}</p><p>${esc(profile.target)}</p>` +
-    `<p>${links([profile.email, ...profile.links])}</p>${sections.map(section).join('')}<h2>Skills</h2><p>${skills}</p><h2>Résumé</h2><p><a href="/resume.pdf">Résumé (PDF)</a></p></div>`
+    `<p>${links([profile.email, ...profile.links])}</p>${sections.map(section).join('')}<h2>Skills</h2><p>${skills}</p><h2>Résumé</h2><p><a href="/resume.pdf">Résumé (PDF)</a></p>${terminal ? `<p><a href="${esc(terminal)}/">Constellation, my portfolio with a terminal</a></p>` : ''}</div>`
 }
 
 export const robots = (siteUrl: string | null) => `User-agent: *\nAllow: /\n${siteUrl ? `\nSitemap: ${siteUrl}/sitemap.xml\n` : ''}`

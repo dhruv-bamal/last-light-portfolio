@@ -42,7 +42,7 @@ describe('what visitors can read', () => {
     expect(profile.target).toMatch(/^Targeting /)
     for (const page of [menu, plain]) expect(page).toContain(profile.target)
   })
-  it('names the hackathon award and the teamwork, never what was built there', () => {
+  it('names the hackathon award and the teamwork', () => {
     const won = entities.flatMap((e) => (e.entries ?? [e])).filter((e) => /Prompt Rachna/.test(e.title))
     for (const e of won) { expect(e.bullets.map((b) => b.split(' ').slice(0, 3).join(' '))).toEqual(['Won first place', 'Demonstrated rapid prototyping,']); expect(e.links).toEqual([]) }
     expect(entities.filter((e) => e.kind === 'project').some((e) => /hackathon|prompt rachna|techstacy/i.test(JSON.stringify(e)))).toBe(false)
@@ -128,6 +128,13 @@ describe('what visitors can read', () => {
   it('publishes no phone number', () => { for (const page of [menu, plain, decode(ending), seoHead('https://example.com')]) expect(page).not.toMatch(/(\+91|\b[6-9]\d{4}[\s-]?\d{5}\b)/) })
   it('opens every outside link safely', () => {
     for (const [tag] of menuHtml.matchAll(/<a [^>]*href="https:[^>]*>/g)) expect(tag).toContain('rel="noopener noreferrer"')
+  })
+  it('leads back to portfolio 1 without scripts too, and says that both are about one person', () => {
+    const there = 'https://one.example', here = 'https://two.example', head = seoHead(here, there)
+    expect(seoBody(there)).toContain(`href="${there}/"`); expect(seoBody()).not.toContain('Constellation')
+    const [page, person] = JSON.parse(head.match(/<script type="application\/ld\+json">(.*?)<\/script>/)![1]!)['@graph']
+    expect(page.mainEntity['@id']).toBe(person['@id']); expect(person['@id']).toBe(`${there}/#person`); expect(person.sameAs).toContain(here); expect(page.relatedLink).toBe(`${there}/`)
+    expect(head).toContain(`<link rel="canonical" href="${here}/" />`); expect(seoHead(here)).not.toContain('relatedLink')
   })
   it('hard-codes no address for portfolio 1', () => { expect(readFileSync('src/config.ts', 'utf8')).not.toMatch(/https:\/\/[a-z0-9-]+\./) })
 })

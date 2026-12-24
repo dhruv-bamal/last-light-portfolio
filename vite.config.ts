@@ -7,10 +7,13 @@ import { robots, seoBody, seoHead, sitemap } from './seo.ts'
 // Vercel provides the production domain at build time, so nothing has to be hard-coded.
 const domain = process.env.VERCEL_PROJECT_PRODUCTION_URL
 const siteUrl = domain ? `https://${domain}` : null
+// The address of Constellation, the same setting the page itself uses.
+const given = process.env.VITE_TERMINAL_URL
+const terminal = given?.startsWith('https://') ? given.replace(/\/+$/, '') : null
 
 const seo: Plugin = {
   name: 'seo',
-  transformIndexHtml: { order: 'pre', handler: (html) => html.replace('<!--seo-head-->', () => seoHead(siteUrl)).replace('<!--seo-body-->', () => seoBody()) },
+  transformIndexHtml: { order: 'pre', handler: (html) => html.replace('<!--seo-head-->', () => seoHead(siteUrl, terminal)).replace('<!--seo-body-->', () => seoBody(terminal)) },
   generateBundle() {
     this.emitFile({ type: 'asset', fileName: 'robots.txt', source: robots(siteUrl) })
     if (siteUrl) this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: sitemap(siteUrl) })
